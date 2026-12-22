@@ -1,5 +1,7 @@
 # Simple ATS Resume
 
+**[Live Demo →](https://abhijith-reji.github.io/Simple-ATS-Resume/)**
+
 A lightweight, zero-backend, 100% client-side LaTeX resume builder based on **Jake's Resume** template. Everything compiles in the browser using a self-hosted **BusyTeX WebAssembly (`pdflatex`)** engine inside a dedicated Web Worker—no servers, no login, no database, and no external TeX Live mirror calls.
 
 ## Features
