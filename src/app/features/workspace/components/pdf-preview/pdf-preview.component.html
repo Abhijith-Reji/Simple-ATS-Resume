@@ -1,0 +1,187 @@
+<div class="flex h-full min-h-0 flex-col bg-[var(--bg-surface)]">
+  <!-- Preview Toolbar -->
+  <div
+    class="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[11px] text-[var(--text-control)] select-none"
+  >
+    <div class="flex min-w-0 items-center gap-2.5">
+      <span class="font-medium text-[var(--text-secondary)]">Preview</span>
+
+      @if (totalPages() > 0) {
+        <span
+          class="rounded border border-[var(--border-control)] bg-[var(--bg-btn-secondary)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-primary)]"
+          aria-live="polite"
+        >
+          {{ currentPage() }} / {{ totalPages() }}
+        </span>
+      }
+
+      @if (exceedsOnePage()) {
+        <span
+          class="hidden items-center gap-1 rounded-full border border-[#78350F] bg-[var(--bg-warning)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--accent-warning)] sm:inline-flex"
+          title="Most ATS-friendly resumes stay on a single page"
+        >
+          <span aria-hidden="true">⚠</span>
+          {{ totalPages() }} pages (1 page recommended)
+        </span>
+      }
+    </div>
+
+    <div class="flex shrink-0 items-center gap-1">
+      <button
+        type="button"
+        class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-[var(--border-control)] bg-[var(--bg-btn-secondary)] text-[var(--text-control)] transition hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
+        title="Zoom out"
+        aria-label="Zoom out"
+        [disabled]="totalPages() === 0"
+        (click)="zoomOut()"
+      >
+        −
+      </button>
+
+      <button
+        type="button"
+        class="inline-flex h-6 min-w-[3.25rem] cursor-pointer items-center justify-center rounded border border-[var(--border-control)] bg-[var(--bg-btn-secondary)] px-1.5 font-mono text-[11px] text-[var(--text-control)] transition hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
+        title="Reset zoom to 100%"
+        [disabled]="totalPages() === 0"
+        (click)="resetZoom()"
+      >
+        {{ zoomPercent() }}%
+      </button>
+
+      <button
+        type="button"
+        class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-[var(--border-control)] bg-[var(--bg-btn-secondary)] text-[var(--text-control)] transition hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
+        title="Zoom in"
+        aria-label="Zoom in"
+        [disabled]="totalPages() === 0"
+        (click)="zoomIn()"
+      >
+        +
+      </button>
+
+      <button
+        type="button"
+        class="ml-1 inline-flex h-6 cursor-pointer items-center justify-center rounded border px-2 text-[10.5px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
+        [class]="
+          fitMode() === 'fit-width'
+            ? 'border-[var(--focus-ring)] bg-[var(--bg-hover)] text-[var(--text-primary)]'
+            : 'border-[var(--border-control)] bg-[var(--bg-btn-secondary)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+        "
+        title="Fit page width to preview pane"
+        [disabled]="totalPages() === 0"
+        (click)="fitToWidth()"
+      >
+        Fit
+      </button>
+    </div>
+  </div>
+
+  <!-- ATS >1 page compact warning on small screens -->
+  @if (exceedsOnePage()) {
+    <div
+      class="flex items-center gap-1.5 border-b border-[#78350F] bg-[var(--bg-warning)] px-3 py-1.5 text-[11px] text-[var(--accent-warning)] sm:hidden"
+    >
+      <span aria-hidden="true">⚠</span>
+      <span>Your resume is {{ totalPages() }} pages. Keeping it to 1 page is recommended for ATS.</span>
+    </div>
+  }
+
+  <!-- Preview Canvas Scroll Area -->
+  <div
+    #scrollContainer
+    class="preview-scroll relative min-h-0 flex-1 overflow-auto bg-[var(--bg-preview)] p-6"
+    (scroll)="onScroll()"
+  >
+    <!-- Rendered Pages Container -->
+    <div #pagesHost class="flex min-w-full flex-col items-center gap-6"></div>
+
+    <!-- First-load WASM engine progress overlay -->
+    @if (isLoadingEngine()) {
+      <div
+        class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#0A0A0A]/92 p-6 text-center backdrop-blur-xs"
+      >
+        <div
+          class="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-control)] bg-[var(--bg-btn-secondary)]"
+        >
+          <svg class="h-6 w-6 animate-spin text-[var(--text-primary)]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z" />
+          </svg>
+        </div>
+
+        <div class="w-full max-w-xs space-y-2">
+          <p class="text-sm font-medium text-[var(--text-primary)]">Preparing Local LaTeX Engine</p>
+          <p class="text-xs text-[var(--text-secondary)]">
+            {{ loadingMessage() || 'Fetching WebAssembly compiler...' }}
+          </p>
+          <div class="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-hover)]">
+            @if (loadingIndeterminate()) {
+              <div class="progress-indeterminate h-full rounded-full bg-[var(--text-primary)]"></div>
+            } @else {
+              <div
+                class="h-full rounded-full bg-[var(--text-primary)] transition-all duration-200"
+                [style.width.%]="loadingProgress()"
+              ></div>
+            }
+          </div>
+          <p class="font-mono text-[11px] text-[var(--text-muted)]">
+            @if (loadingIndeterminate()) {
+              Downloading · Cached by browser after first load
+            } @else {
+              {{ loadingProgress() }}% · Cached by browser after first load
+            }
+          </p>
+        </div>
+      </div>
+    } @else if (isCompiling() && totalPages() === 0) {
+      <div
+        class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#0A0A0A]/85 p-6 text-center"
+      >
+        <svg class="h-6 w-6 animate-spin text-[var(--text-primary)]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+          <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z" />
+        </svg>
+        <p class="text-xs text-[var(--text-secondary)]">Compiling resume.tex to ATS-safe PDF...</p>
+      </div>
+    } @else if (renderError()) {
+      <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
+        <p class="text-sm font-medium text-[var(--accent-error)]">PDF Preview Error</p>
+        <p class="max-w-md text-xs text-[var(--text-secondary)]">{{ renderError() }}</p>
+      </div>
+    } @else if (totalPages() === 0) {
+      <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
+        @if (compilePhase() === 'error') {
+          <div
+            class="flex h-11 w-11 items-center justify-center rounded-xl border border-[#7F1D1D] bg-[var(--bg-error)] text-[var(--accent-error)]"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </div>
+          <p class="text-sm font-medium text-[var(--text-primary)]">Compilation Failed</p>
+          <p class="max-w-sm text-xs text-[var(--text-secondary)]">
+            Check the Status panel below the editor to inspect and jump to errors, then recompile.
+          </p>
+        } @else {
+          <p class="text-sm font-medium text-[var(--text-control)]">No PDF yet</p>
+          <p class="text-xs text-[var(--text-muted)]">Click Compile or press Ctrl+S / Cmd+S to build your resume.</p>
+        }
+      </div>
+    }
+
+    <!-- Subtle compiling indicator pill when updating an existing preview -->
+    @if (isCompiling() && totalPages() > 0) {
+      <div
+        class="pointer-events-none fixed right-6 bottom-5 z-10 inline-flex items-center gap-2 rounded-full border border-[var(--border-control)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-control)] shadow-lg"
+      >
+        <svg class="h-3.5 w-3.5 animate-spin text-[var(--text-primary)]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle class="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+          <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z" />
+        </svg>
+        Recompiling...
+      </div>
+    }
+  </div>
+</div>

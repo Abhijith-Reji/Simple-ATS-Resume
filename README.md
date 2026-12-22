@@ -11,7 +11,7 @@ A lightweight, zero-backend, 100% client-side LaTeX resume builder based on **Ja
   - Collapsible and resizable **Status & Error Panel** with parsed errors/warnings (click any item with a line number to jump the cursor to that line) and a **Raw TeX Log** toggle.
   - Embedded `pdf.js` canvas preview with selectable text overlay, page counter (`1 / 1`), zoom controls (`-`, `+`, `100%`, `Fit`), and an ATS warning badge if the resume exceeds 1 page.
 - **Manual Compilation Workflow:** Compiles automatically on initial load, when clicking **Compile**, or when pressing `Ctrl+S` / `Cmd+S` (suppressing the browser's Save Page dialog). Uses `jobId` correlation to discard stale worker results.
-- **Auto-Save Persistence:** Automatically saves edits to `localStorage` (`ats_resume_compiler_v1`) with a `650ms` debounce and safe `try/catch` handling. Includes a **Reset Template** confirmation dialog.
+- **Auto-Save Persistence:** Automatically saves edits to `localStorage` (`ats_resume_compiler_v2`) with a `650ms` debounce and safe `try/catch` handling. Includes a **Reset Template** confirmation dialog.
 - **PDF-Only Export:** Validates the `%PDF-` header before creating an in-memory `Blob`, downloading `resume.pdf`, and immediately revoking the object URL. No `.tex` download button is included.
 
 ## Bundled LaTeX Packages
@@ -66,8 +66,8 @@ ng build --configuration production
 
 The production static bundle is written to `dist/simple-ats-resume/browser/` and uses hash-based routing (`withHashLocation()`) plus `<base href="./">`, so it can be hosted directly on GitHub Pages or any static server (including subpaths) with no server-side rewrite rules.
 
-## Third-Party Credits & Licenses
+## License & Contributions
 
-- Default resume layout derived from [Jake's Resume](https://github.com/jakegut/resume) (MIT License) / [sb2nov/resume](https://github.com/sb2nov/resume).
-- Client-side `pdflatex` engine powered by [BusyTeX](https://github.com/busytex/busytex) WebAssembly (TeX Live 2023) with minimal TeX Live packages (LPPL / respective package licenses).
-- Editing powered by [CodeMirror 6](https://codemirror.net/) and PDF preview powered by [PDF.js](https://mozilla.github.io/pdf.js/).
+This project's original application code is licensed under the **MIT License** — see [LICENSE](LICENSE). Outside improvements and bug fixes are welcome via Pull Requests.
+
+Bundled third-party libraries, templates, fonts, TeX packages, and the BusyTeX / `pdfTeX` (**GPLv2+**) WebAssembly binary remain governed by their respective licenses. Full notices, checksums, and pinned upstream source pointers (including GPLv2 Section 3 source availability for BusyTeX / `pdfTeX`) are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and served alongside the deployed static bundle at `THIRD_PARTY_NOTICES.txt`.

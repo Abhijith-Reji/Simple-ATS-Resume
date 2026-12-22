@@ -1,0 +1,187 @@
+<div class="flex h-full w-full flex-col overflow-hidden bg-[var(--bg-app)]">
+  <app-top-bar
+    [engineState]="engineState()"
+    [compilePhase]="compilePhase()"
+    [canDownload]="canDownload()"
+    [hasUnsavedChanges]="hasUnsavedChanges()"
+    (compileClicked)="triggerCompile()"
+    (downloadClicked)="onDownloadPdf()"
+    (resetClicked)="openResetDialog()"
+  />
+
+  <!-- Mobile / Tablet Tab Switcher (< lg) -->
+  <div
+    class="flex shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 pt-1.5 lg:hidden select-none"
+    role="tablist"
+    aria-label="Workspace view"
+  >
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="mobileTab() === 'editor'"
+      class="cursor-pointer border-b-2 px-4 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)]"
+      [class]="
+        mobileTab() === 'editor'
+          ? 'border-[var(--text-primary)] text-[var(--text-primary)]'
+          : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+      "
+      (click)="mobileTab.set('editor')"
+    >
+      Editor
+      @if (errorCount() > 0) {
+        <span class="ml-1 rounded-full bg-[var(--bg-error)] px-1.5 py-0.5 text-[10px] text-[var(--accent-error)]">
+          {{ errorCount() }}
+        </span>
+      }
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="mobileTab() === 'preview'"
+      class="cursor-pointer border-b-2 px-4 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)]"
+      [class]="
+        mobileTab() === 'preview'
+          ? 'border-[var(--text-primary)] text-[var(--text-primary)]'
+          : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+      "
+      (click)="mobileTab.set('preview')"
+    >
+      PDF Preview
+    </button>
+  </div>
+
+  <!-- Main Split-Pane Workspace -->
+  <main #splitContainer class="flex min-h-0 flex-1 overflow-hidden">
+    <!-- Left Pane: CodeMirror 6 Editor + Status Panel -->
+    <div
+      #leftPane
+      class="left-pane flex min-h-0 min-w-0 flex-col w-full lg:flex lg:shrink-0"
+      [class.hidden]="mobileTab() !== 'editor'"
+      [style.--left-pane-w]="leftPanePercent() + '%'"
+    >
+      <!-- Code Editor (top ~75%) -->
+      <div class="min-h-0 flex-1 overflow-hidden">
+        <app-code-editor
+          [initialValue]="initialSource()"
+          (valueChange)="onSourceChange($event)"
+          (compileShortcut)="triggerCompile()"
+        />
+      </div>
+
+      <!-- Horizontal Resize Handle -->
+      <div
+        class="group flex h-1.5 shrink-0 cursor-row-resize items-center justify-center bg-[var(--border-subtle)] transition hover:bg-[var(--focus-ring)]"
+        title="Drag to resize status panel"
+        (pointerdown)="startHorizontalResize($event, leftPane)"
+      >
+        <div class="h-0.5 w-10 rounded-full bg-[var(--text-muted)] group-hover:bg-[var(--text-primary)]"></div>
+      </div>
+
+      <!-- Status & Error Panel (bottom ~25%, collapsible) -->
+      <div
+        class="shrink-0 overflow-hidden"
+        [style.height]="statusCollapsed() ? '36px' : statusHeightPercent() + '%'"
+      >
+        <app-status-panel
+          [phase]="compilePhase()"
+          [issues]="issues()"
+          [rawLog]="rawLog()"
+          [statusMessage]="statusMessage()"
+          [durationMs]="durationMs()"
+          [collapsed]="statusCollapsed()"
+          (issueSelected)="onIssueSelected($event)"
+          (toggleCollapse)="toggleStatusCollapse()"
+        />
+      </div>
+    </div>
+
+    <!-- Vertical Split Divider (Desktop only) -->
+    <div
+      class="group hidden w-1.5 shrink-0 cursor-col-resize items-center justify-center border-x border-[var(--border-subtle)] bg-[var(--bg-app)] transition hover:bg-[var(--bg-hover)] lg:flex"
+      title="Drag to resize panes"
+      (pointerdown)="startVerticalResize($event, splitContainer)"
+    >
+      <div class="h-10 w-0.5 rounded-full bg-[var(--text-muted)] group-hover:bg-[var(--text-primary)]"></div>
+    </div>
+
+    <!-- Right Pane: PDF Preview -->
+    <div
+      class="min-h-0 min-w-0 flex-1 overflow-hidden lg:block"
+      [class.hidden]="mobileTab() !== 'preview'"
+    >
+      <app-pdf-preview
+        [pdfBytes]="pdfBytes()"
+        [engineState]="engineState()"
+        [compilePhase]="compilePhase()"
+        [loadingMessage]="loadingMessage()"
+        [loadingProgress]="loadingProgress()"
+        [loadingIndeterminate]="loadingIndeterminate()"
+      />
+    </div>
+  </main>
+</div>
+
+<!-- Reset Template Confirmation Dialog -->
+@if (showResetDialog()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0A0A]/80 p-4 backdrop-blur-xs"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="reset-dialog-title"
+    (click)="cancelReset()"
+  >
+    <div
+      class="w-full max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-2xl shadow-black/75"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start gap-3">
+        <div
+          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#78350F] bg-[var(--bg-warning)] text-[var(--accent-warning)]"
+          aria-hidden="true"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <polyline points="3 3 3 8 8 8" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h2 id="reset-dialog-title" class="text-sm font-semibold text-[var(--text-primary)]">
+            Reset to Default Template?
+          </h2>
+          <p class="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+            This will overwrite your current LaTeX code in local storage and restore the default
+            resume template. This action cannot be undone.
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button
+          type="button"
+          class="cursor-pointer rounded-md border border-[var(--border-control)] bg-[var(--bg-btn-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-control)] transition hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+          (click)="cancelReset()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="cursor-pointer rounded-md border border-[#7F1D1D] bg-[var(--bg-error)] px-3 py-1.5 text-xs font-medium text-[var(--accent-error)] transition hover:bg-[#7F1D1D] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+          (click)="confirmReset()"
+        >
+          Restore Default
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Transient Toast Feedback -->
+@if (toastMessage()) {
+  <div
+    class="pointer-events-none fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full border border-[var(--border-control)] bg-[var(--bg-surface)] px-4 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-xl"
+    role="status"
+    aria-live="polite"
+  >
+    {{ toastMessage() }}
+  </div>
+}

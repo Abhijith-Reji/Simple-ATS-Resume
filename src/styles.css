@@ -1,0 +1,125 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: dark;
+
+  /* Global Surfaces (Neutral Charcoal / Carbon) */
+  --bg-app: #0a0a0a;
+  --bg-surface: #121212;
+  --bg-editor: #0d0d0d;
+  --bg-active-line: #1a1a1a;
+  --bg-preview: #171717;
+  --bg-btn-secondary: #1f1f1f;
+  --bg-hover: #27272a;
+
+  /* Borders & Hairlines */
+  --border-subtle: #262626;
+  --border-control: #2e2e2e;
+
+  /* Typography & Icons */
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #52525b;
+  --text-control: #e4e4e7;
+  --text-on-primary: #09090b;
+
+  /* Accents & Status */
+  --focus-ring: #52525b;
+  --accent-success: #10b981;
+  --bg-success: #052e16;
+  --accent-error: #ef4444;
+  --bg-error: #450a0a;
+  --accent-warning: #f59e0b;
+  --bg-warning: #451a03;
+
+  /* CodeMirror LaTeX Syntax */
+  --syntax-command: #e5c07b;
+  --syntax-bracket: #a1a1aa;
+  --syntax-content: #d4d4d8;
+  --syntax-comment: #52525b;
+
+  /* Scrollbars */
+  --scrollbar-track: #0d0d0d;
+  --scrollbar-thumb: #27272a;
+  --scrollbar-thumb-hover: #3f3f46;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family:
+      Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+      'Helvetica Neue', Arial, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  /* Thin neutral scrollbars across editor, logs, and PDF preview */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border: 2px solid var(--scrollbar-track);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
+}
+
+/* CodeMirror 6 layout polish */
+.cm-editor {
+  height: 100%;
+  font-size: 13.5px;
+  line-height: 1.55;
+  background-color: var(--bg-editor);
+}
+
+.cm-editor .cm-scroller {
+  font-family:
+    'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  overflow: auto;
+}
+
+.cm-editor.cm-focused {
+  outline: none;
+}
+
+/* Jump-to-error highlight pulse */
+.cm-jump-highlight {
+  background-color: rgba(239, 68, 68, 0.2) !important;
+  transition: background-color 1.2s ease-out;
+}
+
+/* Indeterminate loading bar animation for gzip-encoded downloads */
+@keyframes indeterminate-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.progress-indeterminate {
+  width: 35%;
+  animation: indeterminate-slide 1.2s ease-in-out infinite;
+}

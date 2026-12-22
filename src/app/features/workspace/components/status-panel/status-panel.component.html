@@ -1,0 +1,224 @@
+<section
+  class="flex h-full min-h-0 flex-col border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+  aria-label="Compilation status and logs"
+>
+  <!-- Panel Header -->
+  <div
+    class="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 select-none"
+  >
+    <div class="flex min-w-0 items-center gap-2.5">
+      <button
+        type="button"
+        class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold tracking-wide text-[var(--text-primary)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+        (click)="toggleCollapse.emit()"
+        [attr.aria-expanded]="!collapsed()"
+      >
+        <svg
+          class="h-3.5 w-3.5 text-[var(--text-secondary)] transition-transform"
+          [class.-rotate-90]="collapsed()"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+        <span>Status</span>
+      </button>
+
+      @if (errorCount() > 0) {
+        <span
+          class="inline-flex items-center gap-1 rounded-full border border-[#7F1D1D] bg-[var(--bg-error)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-error)]"
+        >
+          {{ errorCount() }} {{ errorCount() === 1 ? 'error' : 'errors' }}
+        </span>
+      }
+
+      @if (warningCount() > 0) {
+        <span
+          class="inline-flex items-center gap-1 rounded-full border border-[#78350F] bg-[var(--bg-warning)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-warning)]"
+        >
+          {{ warningCount() }} {{ warningCount() === 1 ? 'warning' : 'warnings' }}
+        </span>
+      }
+
+      @if (phase() === 'success' && errorCount() === 0 && warningCount() === 0) {
+        <span
+          class="inline-flex items-center gap-1 rounded-full border border-[#065F46] bg-[var(--bg-success)]/60 px-2 py-0.5 text-[11px] font-medium text-[var(--accent-success)]"
+        >
+          Clean build
+        </span>
+      }
+
+      @if (formattedDuration()) {
+        <span class="hidden text-[11px] font-mono text-[var(--text-muted)] sm:inline">
+          {{ formattedDuration() }}
+        </span>
+      }
+    </div>
+
+    <div class="flex shrink-0 items-center gap-1">
+      <div class="flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-app)] p-0.5 text-[11px]">
+        <button
+          type="button"
+          class="cursor-pointer rounded px-2 py-0.5 font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
+          [class]="
+            viewMode() === 'parsed'
+              ? 'bg-[var(--bg-hover)] text-[var(--text-primary)]'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+          "
+          (click)="setViewMode('parsed')"
+        >
+          Parsed Issues
+        </button>
+        <button
+          type="button"
+          class="cursor-pointer rounded px-2 py-0.5 font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
+          [class]="
+            viewMode() === 'raw'
+              ? 'bg-[var(--bg-hover)] text-[var(--text-primary)]'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+          "
+          (click)="setViewMode('raw')"
+        >
+          Raw TeX Log
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel Body -->
+  @if (!collapsed()) {
+    <div class="min-h-0 flex-1 overflow-auto bg-[var(--bg-editor)]">
+      @if (viewMode() === 'parsed') {
+        @if (phase() === 'initializing' || phase() === 'compiling') {
+          <div class="flex items-center gap-2.5 px-3 py-3 text-xs text-[var(--text-control)]">
+            <svg class="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--text-primary)]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+              <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+            <span>{{ statusMessage() || 'Running pdflatex in Web Worker...' }}</span>
+          </div>
+        } @else if (issues().length === 0) {
+          <div class="flex items-center gap-2 px-3 py-3 text-xs text-[var(--text-secondary)]">
+            @if (phase() === 'success') {
+              <svg class="h-4 w-4 shrink-0 text-[var(--accent-success)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+              <span>Compiled cleanly with no errors or warnings.{{ formattedDuration() ? ' (' + formattedDuration() + ')' : '' }}</span>
+            } @else {
+              <span>{{ statusMessage() || 'Press Compile (Ctrl+S / Cmd+S) to generate your PDF.' }}</span>
+            }
+          </div>
+        } @else {
+          <ul class="divide-y divide-[var(--border-subtle)]">
+            @for (issue of issues(); track issue.id) {
+              <li>
+                @if (issue.line !== undefined) {
+                  <button
+                    type="button"
+                    class="flex w-full cursor-pointer items-start gap-2.5 px-3 py-2 text-left text-xs transition focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--focus-ring)]"
+                    [class]="
+                      issue.severity === 'error'
+                        ? 'bg-[#450A0A]/45 hover:bg-[#450A0A]/70'
+                        : 'bg-[#451A03]/40 hover:bg-[#451A03]/65'
+                    "
+                    (click)="onIssueClick(issue)"
+                  >
+                    @if (issue.severity === 'error') {
+                      <span
+                        class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--bg-error)] text-[10px] font-bold text-[var(--accent-error)] ring-1 ring-[#7F1D1D]"
+                        aria-label="Error"
+                      >
+                        !
+                      </span>
+                    } @else {
+                      <span
+                        class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--bg-warning)] text-[10px] font-bold text-[var(--accent-warning)] ring-1 ring-[#78350F]"
+                        aria-label="Warning"
+                      >
+                        ⚠
+                      </span>
+                    }
+
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span
+                          class="font-mono text-[11.5px] leading-snug"
+                          [class]="
+                            issue.severity === 'error'
+                              ? 'text-[var(--accent-error)]'
+                              : 'text-[var(--accent-warning)]'
+                          "
+                        >
+                          {{ issue.message }}
+                        </span>
+                        <span
+                          class="rounded border border-[var(--border-control)] bg-[var(--bg-btn-secondary)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-control)]"
+                        >
+                          Line {{ issue.line }}
+                        </span>
+                      </div>
+                      @if (issue.detail) {
+                        <pre
+                          class="mt-1 overflow-x-auto whitespace-pre-wrap break-words rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]"
+                        >{{ issue.detail }}</pre>
+                      }
+                    </div>
+                  </button>
+                } @else {
+                  <div
+                    class="flex w-full items-start gap-2.5 px-3 py-2 text-left text-xs select-text"
+                    [class]="issue.severity === 'error' ? 'bg-[#450A0A]/45' : 'bg-[#451A03]/40'"
+                  >
+                    @if (issue.severity === 'error') {
+                      <span
+                        class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--bg-error)] text-[10px] font-bold text-[var(--accent-error)] ring-1 ring-[#7F1D1D]"
+                        aria-label="Error"
+                      >
+                        !
+                      </span>
+                    } @else {
+                      <span
+                        class="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--bg-warning)] text-[10px] font-bold text-[var(--accent-warning)] ring-1 ring-[#78350F]"
+                        aria-label="Warning"
+                      >
+                        ⚠
+                      </span>
+                    }
+
+                    <div class="min-w-0 flex-1">
+                      <span
+                        class="font-mono text-[11.5px] leading-snug"
+                        [class]="
+                          issue.severity === 'error'
+                            ? 'text-[var(--accent-error)]'
+                            : 'text-[var(--accent-warning)]'
+                        "
+                      >
+                        {{ issue.message }}
+                      </span>
+                      @if (issue.detail) {
+                        <pre
+                          class="mt-1 overflow-x-auto whitespace-pre-wrap break-words rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]"
+                        >{{ issue.detail }}</pre>
+                      }
+                    </div>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+      } @else {
+        <pre
+          class="min-h-full whitespace-pre-wrap break-words bg-[var(--bg-editor)] p-3 font-mono text-[11.5px] leading-relaxed text-[var(--text-control)] select-text"
+        >{{ rawLog() || 'No TeX log output yet.' }}</pre>
+      }
+    </div>
+  }
+</section>
