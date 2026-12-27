@@ -79,7 +79,7 @@ Installed versions inspected from `node_modules/`:
 | Package(s) | Installed Version | License | Copyright Notice |
 | --- | --- | --- | --- |
 | `@angular/common`, `@angular/compiler`, `@angular/core`, `@angular/forms`, `@angular/platform-browser`, `@angular/router` | `22.3.4` | MIT | `Copyright (c) 2010-2026 Google LLC. https://angular.dev/license` |
-| `@codemirror/view`, `@codemirror/state`, `@codemirror/commands`, `@codemirror/language`, `@codemirror/legacy-modes`, `@codemirror/search` | `6.44.4`, `6.7.6`, `6.11.2`, `6.13.1`, `6.5.5`, `6.7.3` | MIT | `Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others` |
+| `@codemirror/autocomplete`, `@codemirror/view`, `@codemirror/state`, `@codemirror/commands`, `@codemirror/language`, `@codemirror/legacy-modes`, `@codemirror/search` | `6.20.4`, `6.44.4`, `6.7.6`, `6.11.2`, `6.13.1`, `6.5.5`, `6.7.3` | MIT | `Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others` |
 | `@lezer/highlight` | `1.2.5` | MIT | `Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others` |
 | `tailwindcss` (build-time CSS framework) | `4.3.5` | MIT | `Copyright (c) Tailwind Labs, Inc.` |
 | `rxjs` | `7.8.2` | Apache-2.0 | See Apache-2.0 notice below |

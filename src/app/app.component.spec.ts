@@ -2,7 +2,14 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { TexLogParserService } from './core/services/tex-log-parser.service';
 import { PdfExportService } from './core/services/pdf-export.service';
 import { StorageService, STORAGE_KEY } from './core/services/storage.service';
+import { EditorState } from '@codemirror/state';
+import { CompletionContext } from '@codemirror/autocomplete';
 import { DEFAULT_RESUME_TEX } from './core/constants/default-resume';
+import {
+  BUNDLED_PACKAGES,
+  isEscapedLatexDelimiter,
+  latexCompletionSource,
+} from './features/workspace/components/code-editor/latex-autocomplete';
 
 describe('TexLogParserService', () => {
   const parser = new TexLogParserService();
@@ -100,5 +107,86 @@ describe('StorageService', () => {
     const reset = storage.resetSource();
     expect(reset).toBe(DEFAULT_RESUME_TEX);
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe('latexCompletionSource', () => {
+  const query = (doc: string, pos: number, explicit = false) => {
+    const state = EditorState.create({ doc, selection: { anchor: pos } });
+    return latexCompletionSource(new CompletionContext(state, pos, explicit));
+  };
+
+  it('suggests resume macros and LaTeX commands after backslash', () => {
+    const res = query('\\res', 4);
+    expect(res).not.toBeNull();
+    expect(res!.from).toBe(0);
+    const labels = res!.options.map((o) => o.label);
+    expect(labels).toContain('\\resumeSubheading');
+    expect(labels).toContain('\\resumeItem');
+    expect(labels).toContain('\\section');
+  });
+
+  it('stays quiet during normal prose unless triggered explicitly', () => {
+    expect(query('Built scalable APIs', 19, false)).toBeNull();
+    const explicit = query('Built scalable APIs ', 20, true);
+    expect(explicit).not.toBeNull();
+    expect(explicit!.options.some((o) => o.displayLabel === '\\resumeItem')).toBe(true);
+  });
+
+  it('ignores comments and line breaks, but allows commands after escaped percent', () => {
+    expect(query('% \\sec', 6)).toBeNull();
+    expect(query('line one \\\\sec', 14)).toBeNull();
+    const afterEscapedPct = query('50\\% \\text', 10);
+    expect(afterEscapedPct).not.toBeNull();
+    expect(afterEscapedPct!.options.some((o) => o.label === '\\textbf')).toBe(true);
+  });
+
+  it('suggests only compilable bundled packages inside \\usepackage{...}', () => {
+    const res = query('\\usepackage{en}', 14);
+    expect(res).not.toBeNull();
+    expect(res!.from).toBe(12);
+    expect(res!.options.map((o) => o.label)).toEqual(BUNDLED_PACKAGES.map((p) => p.name));
+    expect(res!.options.some((o) => o.label === 'enumitem')).toBe(true);
+    expect(res!.options.some((o) => o.label === 'tabularx')).toBe(false);
+    expect(res!.options.some((o) => o.label === 'fontenc')).toBe(false);
+    expect(res!.options.some((o) => o.label === 'latexsym')).toBe(false);
+  });
+
+  it('ignores brace completions preceded by escaped line breaks', () => {
+    expect(query('Line 1 \\\\begin{item', 19)).toBeNull();
+    expect(query('Line 1 \\\\end{item', 17)).toBeNull();
+    expect(query('Line 1 \\\\usepackage{en', 22)).toBeNull();
+    expect(query('Line 1 \\\\input{g', 16)).toBeNull();
+  });
+
+  it('keeps explicit Ctrl+Space popup matching single letters without a backslash', () => {
+    const res = query('text ', 5, true);
+    expect(res).not.toBeNull();
+    const section = res!.options.find((o) => o.displayLabel === '\\section');
+    expect(section).toBeDefined();
+    expect(section!.label).toBe('section');
+    expect(section!.label.startsWith('s')).toBe(true);
+    const re = res!.validFor as RegExp;
+    expect(re.test('s')).toBe(true);
+    expect(re.test('sec')).toBe(true);
+    expect(re.test('\\sec')).toBe(false);
+    expect(res!.getMatch?.(section!, [0, 1])).toEqual([1, 2]);
+  });
+
+  it('detects escaped LaTeX delimiters so closeBrackets skips auto-closing', () => {
+    expect(isEscapedLatexDelimiter('Saved \\', 7, '$')).toBe(true);
+    expect(isEscapedLatexDelimiter('a \\', 3, '{')).toBe(true);
+    expect(isEscapedLatexDelimiter('a \\', 3, '[')).toBe(true);
+    expect(isEscapedLatexDelimiter('a \\', 3, '(')).toBe(true);
+    expect(isEscapedLatexDelimiter('a \\\\', 4, '{')).toBe(false);
+    expect(isEscapedLatexDelimiter('a ', 2, '{')).toBe(false);
+  });
+
+  it('consumes auto-closed brace when completing \\begin{...}', () => {
+    const res = query('\\begin{item}', 11);
+    expect(res).not.toBeNull();
+    expect(res!.from).toBe(7);
+    expect(res!.to).toBe(12);
+    expect(res!.options.some((o) => o.label === 'itemize')).toBe(true);
   });
 });

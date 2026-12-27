@@ -1,0 +1,7 @@
+# Preserve exact bytes and SHA-256 hashes for vendored binaries, JS loaders, and license texts
+public/wasm/*.wasm binary
+public/wasm/*.bin binary
+public/wasm/*.js text eol=lf
+public/wasm/*.json text eol=lf
+public/pdfjs/*.mjs text eol=lf
+public/licenses/*.txt text eol=lf

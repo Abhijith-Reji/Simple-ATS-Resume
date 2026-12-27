@@ -8,7 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { EditorState, StateEffect, StateField } from '@codemirror/state';
+import { EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
 import {
   Decoration,
   DecorationSet,
@@ -28,8 +28,16 @@ import {
   syntaxHighlighting,
 } from '@codemirror/language';
 import { stex } from '@codemirror/legacy-modes/mode/stex';
+import {
+  acceptCompletion,
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+} from '@codemirror/autocomplete';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { tags } from '@lezer/highlight';
+import { isEscapedLatexDelimiter, latexCompletionSource } from './latex-autocomplete';
 
 const setJumpHighlight = StateEffect.define<number | null>();
 
@@ -135,6 +143,49 @@ const carbonEditorTheme = EditorView.theme(
       border: '1px solid #262626',
       color: '#F4F4F5',
     },
+    '.cm-tooltip.cm-tooltip-autocomplete': {
+      backgroundColor: '#121212',
+      border: '1px solid #262626',
+      borderRadius: '6px',
+      boxShadow: '0 12px 32px rgba(0, 0, 0, 0.55)',
+      overflow: 'hidden',
+    },
+    '.cm-tooltip-autocomplete > ul': {
+      fontFamily:
+        "'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+      fontSize: '12px',
+      maxHeight: '240px',
+    },
+    '.cm-tooltip-autocomplete > ul > li': {
+      padding: '4px 8px',
+      color: '#D4D4D8',
+    },
+    '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+      backgroundColor: '#27272A',
+      color: '#F4F4F5',
+    },
+    '.cm-completionMatchedText': {
+      color: '#E5C07B',
+      textDecoration: 'none',
+      fontWeight: '600',
+    },
+    '.cm-completionDetail': {
+      color: '#A1A1AA',
+      fontStyle: 'normal',
+      marginLeft: '10px',
+    },
+    '.cm-completionIcon': {
+      opacity: '0.8',
+      color: '#A1A1AA',
+    },
+    '.cm-snippetField': {
+      backgroundColor: '#27272A',
+      borderRadius: '2px',
+      outline: '1px solid #3F3F46',
+    },
+    '.cm-snippetFieldPosition': {
+      borderLeftColor: '#E5C07B',
+    },
   },
   { dark: true }
 );
@@ -199,6 +250,35 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy {
         drawSelection(),
         indentOnInput(),
         bracketMatching(),
+        Prec.high(
+          EditorView.inputHandler.of((view, from, to, insert) => {
+            if (view.composing || view.state.readOnly || insert.length !== 1) {
+              return false;
+            }
+            const line = view.state.doc.lineAt(from);
+            if (!isEscapedLatexDelimiter(line.text, from - line.from, insert)) {
+              return false;
+            }
+            view.dispatch({
+              changes: { from, to, insert },
+              selection: { anchor: from + insert.length },
+              userEvent: 'input.type',
+              scrollIntoView: true,
+            });
+            return true;
+          })
+        ),
+        closeBrackets(),
+        EditorState.languageData.of(() => [
+          {
+            closeBrackets: { brackets: ['(', '[', '{'] },
+          },
+        ]),
+        autocompletion({
+          override: [latexCompletionSource],
+          activateOnTyping: true,
+          icons: true,
+        }),
         highlightActiveLine(),
         highlightSelectionMatches(),
         StreamLanguage.define(stex),
@@ -216,6 +296,12 @@ export class CodeEditorComponent implements AfterViewInit, OnDestroy {
               return true;
             },
           },
+          {
+            key: 'Tab',
+            run: acceptCompletion,
+          },
+          ...closeBracketsKeymap,
+          ...completionKeymap,
           indentWithTab,
           ...searchKeymap,
           ...defaultKeymap,
