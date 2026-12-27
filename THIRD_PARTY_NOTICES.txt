@@ -72,9 +72,10 @@ SOFTWARE.
   @angular/platform-browser, @angular/router (22.3.4) — MIT
   Copyright (c) 2010-2026 Google LLC. https://angular.dev/license
 
-- @codemirror/view (6.44.4), @codemirror/state (6.7.6),
-  @codemirror/commands (6.11.2), @codemirror/language (6.13.1),
-  @codemirror/legacy-modes (6.5.5), @codemirror/search (6.7.3) — MIT
+- @codemirror/autocomplete (6.20.4), @codemirror/view (6.44.4),
+  @codemirror/state (6.7.6), @codemirror/commands (6.11.2),
+  @codemirror/language (6.13.1), @codemirror/legacy-modes (6.5.5),
+  @codemirror/search (6.7.3) — MIT
   Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
 - @lezer/highlight (1.2.5) — MIT
