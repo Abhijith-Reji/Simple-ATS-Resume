@@ -139,7 +139,7 @@ import{Aa as As,Ba as lt,Ca as ht,Da as wf,Ea as xf,Fa as Cs,G as Ai,Ga as Ht,Ha
 
     \\resumeSubheading
       {Software Engineer}{June 2023 -- Present}
-      {CloudScale Systems}{San Francisco, CA}
+      {Example Systems Inc.}{San Francisco, CA}
       \\resumeItemListStart
         \\resumeItem{Designed and shipped event-driven backend microservices in TypeScript, Node.js, and PostgreSQL handling 12M+ daily API requests.}
         \\resumeItem{Reduced p95 API latency by 38\\% through Redis read-through caching, query indexing, and connection pool tuning.}
@@ -149,7 +149,7 @@ import{Aa as As,Ba as lt,Ca as ht,Da as wf,Ea as xf,Fa as Cs,G as Ai,Ga as Ht,Ha
 
     \\resumeSubheading
       {Software Engineering Intern}{May 2022 -- Aug. 2022}
-      {Northstar Technologies}{Seattle, WA}
+      {Sample Technologies}{Seattle, WA}
       \\resumeItemListStart
         \\resumeItem{Implemented automated integration and unit test suites, increasing service test coverage from 61\\% to 89\\%.}
         \\resumeItem{Refactored legacy REST endpoints into modular OpenAPI-documented handlers, eliminating 40\\% of duplicate validation code.}
@@ -171,7 +171,7 @@ import{Aa as As,Ba as lt,Ca as ht,Da as wf,Ea as xf,Fa as Cs,G as Ai,Ga as Ht,Ha
             \\resumeItem{Trimmed the bundled TeX distribution to minimal required packages to enable fast cold starts on static hosting.}
           \\resumeItemListEnd
       \\resumeProjectHeading
-          {\\textbf{LogPulse CLI} $|$ \\emph{Go, SQLite, Docker}}{Sept. 2023 -- Dec. 2023}
+          {\\textbf{Log Viewer CLI} $|$ \\emph{Go, SQLite, Docker}}{Sept. 2023 -- Dec. 2023}
           \\resumeItemListStart
             \\resumeItem{Engineered a streaming log analyzer indexing structured JSON logs locally at over 250k lines per second.}
             \\resumeItem{Added regex filtering, latency percentile summaries, and exportable incident timelines for rapid debugging.}
