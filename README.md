@@ -2,7 +2,7 @@
 
 **[Live Demo →](https://abhijith-reji.github.io/Simple-ATS-Resume/)**
 
-A lightweight, zero-backend, 100% client-side LaTeX resume builder based on **Jake's Resume** template. Everything compiles in the browser using a self-hosted **BusyTeX WebAssembly (`pdflatex`)** engine inside a dedicated Web Worker—no servers, no login, no database, and no external TeX Live mirror calls.
+A lightweight, zero-backend, 100% client-side LaTeX resume builder with a clean, single-column ATS-friendly template. Everything compiles in the browser using a self-hosted **BusyTeX WebAssembly (`pdflatex`)** engine inside a dedicated Web Worker—no servers, no login, no database, and no external TeX Live mirror calls.
 
 ## Features
 
@@ -18,7 +18,7 @@ A lightweight, zero-backend, 100% client-side LaTeX resume builder based on **Ja
 
 ## Bundled LaTeX Packages
 
-To keep the static WebAssembly payload fast and self-contained, only the minimal packages required for Jake's Resume (plus core Computer Modern fonts) are bundled inside `public/wasm/resume-texmf.bin`:
+To keep the static WebAssembly payload fast and self-contained, only the minimal packages required for the default resume template (plus core Computer Modern fonts) are bundled inside `public/wasm/resume-texmf.bin`:
 
 - **Kept & Bundled:** `article` (`letterpaper`, `11pt`), `fullpage`, `titlesec`, `color`, `enumitem`, `hyperref`, `fancyhdr`, `babel` (`english`), `multicol`, `glyphtounicode`, and `fontawesome5` (Type1 runtime subset only: ~0.69 MB for the 4 header icons).
 - **Stripped from Default Template:** `latexsym`, `marvosym`, `verbatim`, `tabularx` (the template uses standard `tabular*`).
@@ -30,7 +30,7 @@ To keep the static WebAssembly payload fast and self-contained, only the minimal
 src/
 ├── app/
 │   ├── core/
-│   │   ├── constants/default-resume.ts      # Cleaned, anonymized Jake's Resume template
+│   │   ├── constants/default-resume.ts      # Cleaned, anonymized ATS-friendly resume template
 │   │   ├── models/compiler.models.ts        # Shared compiler & log interfaces
 │   │   └── services/
 │   │       ├── latex-compiler.service.ts    # Signal-based Web Worker manager
